@@ -1,6 +1,4 @@
-# 定期清理旧镜像(GHCR):每次 push main 都会产生 sha-* 标签,不清理会无限累积占用配额
-# 需要一次性配置:创建 PAT(classic,勾选 delete:packages)并添加为仓库 Secret `PAT_TOKEN`
-# (GITHUB_TOKEN 默认无删除权限,故与 AhaSlit 一致走 PAT)
+# 定期清理两周前的 GHCR 镜像，保留 latest 和最近 5 个版本
 name: Cleanup Old GHCR Images
 
 on:
@@ -11,14 +9,15 @@ on:
 jobs:
   clean-ghcr:
     runs-on: ubuntu-latest
+    permissions:
+      packages: write
     steps:
       - name: Delete old ahatesla images
-        uses: snok/container-retention-policy@v3.0.0
+        uses: snok/container-retention-policy@v3.1.0
         with:
           account: user
           image-names: ahatesla
-          image-tags: '*'
+          image-tags: '!latest'
           cut-off: 2 weeks
-          keep-at-least: 5
-          skip-tags: latest
-          token: ${{ secrets.PAT_TOKEN }}
+          keep-n-most-recent: 5
+          token: ${{ secrets.GITHUB_TOKEN }}
